@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AL Rayed — Embedded Systems &amp; Web Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e14;
+    --bg-alt:#0d131b;
+    --surface:#121a24;
+    --surface-2:#182230;
+    --line:#22303f;
+    --trace:#00e5c7;
+    --trace-dim:#00997f;
+    --led:#ff8a3d;
+    --led-dim:#c9611f;
+    --text:#e7edf3;
+    --text-dim:#8ea0b3;
+    --text-faint:#546578;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Sora', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--trace);color:#04110d;}
+
+  /* Background circuit texture */
+  .grid-bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:42px 42px;
+    opacity:0.14;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, black 20%, transparent 75%);
+  }
+
+  /* Trace spine connecting sections */
+  .spine{
+    position:absolute;
+    left:50%;
+    top:0;
+    bottom:0;
+    width:2px;
+    background:linear-gradient(var(--trace-dim), transparent 2%, var(--trace-dim) 98%, transparent);
+    opacity:0.25;
+    z-index:0;
+    display:none;
+  }
+  @media(min-width:900px){.spine{display:block;}}
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px;position:relative;z-index:1;}
+
+  a{color:inherit;text-decoration:none;}
+
+  /* NAV */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(10,14,20,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1080px;margin:0 auto;padding:16px 28px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .logo{
+    font-family:var(--mono);font-weight:700;font-size:1.05rem;
+    color:var(--trace);letter-spacing:0.5px;
+  }
+  .logo span{color:var(--text-faint);}
+  .nav-links{display:none;gap:28px;font-family:var(--mono);font-size:0.82rem;}
+  .nav-links a{color:var(--text-dim);transition:color .2s;position:relative;}
+  .nav-links a:hover{color:var(--trace);}
+  @media(min-width:760px){.nav-links{display:flex;}}
+  .nav-links a::before{content:'0'attr(data-i)' ';color:var(--text-faint);}
+
+  /* HERO */
+  header.hero{
+    min-height:100vh;
+    display:flex;flex-direction:column;justify-content:center;
+    padding-top:90px;padding-bottom:60px;
+    position:relative;
+  }
+  .term{
+    font-family:var(--mono);
+    color:var(--trace-dim);
+    font-size:0.85rem;
+    margin-bottom:22px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .term::before{content:'●';color:var(--led);font-size:0.6rem;}
+  .cursor{display:inline-block;width:8px;height:16px;background:var(--trace);margin-left:4px;animation:blink 1s step-end infinite;vertical-align:middle;}
+  @keyframes blink{50%{opacity:0;}}
+
+  h1.name{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:clamp(2.6rem, 8vw, 5.2rem);
+    line-height:1;
+    letter-spacing:-0.02em;
+    margin-bottom:18px;
+  }
+  h1.name .last{
+    background:linear-gradient(90deg,var(--trace),var(--led));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tagline{
+    font-family:var(--mono);
+    font-size:clamp(0.95rem,2.2vw,1.15rem);
+    color:var(--text-dim);
+    max-width:640px;
+    margin-bottom:36px;
+  }
+  .tagline .hl{color:var(--led);}
+
+  .hero-meta{
+    display:flex;flex-wrap:wrap;gap:10px 28px;
+    font-family:var(--mono);font-size:0.8rem;color:var(--text-faint);
+    margin-bottom:40px;
+  }
+  .hero-meta span{display:flex;align-items:center;gap:8px;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--trace);box-shadow:0 0 8px var(--trace);}
+
+  .cta-row{display:flex;flex-wrap:wrap;gap:14px;}
+  .btn{
+    font-family:var(--mono);font-size:0.85rem;font-weight:500;
+    padding:13px 26px;border-radius:6px;
+    border:1px solid var(--line);
+    transition:all .2s;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-primary{background:var(--trace);color:#04110d;border-color:var(--trace);font-weight:700;}
+  .btn-primary:hover{background:#12fbdc;box-shadow:0 0 24px rgba(0,229,199,0.4);}
+  .btn-ghost{color:var(--text);border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--led);color:var(--led);}
+
+  /* SECTION HEADERS */
+  .sec{padding:100px 0;position:relative;}
+  .sec-tag{
+    font-family:var(--mono);font-size:0.78rem;color:var(--led);
+    letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .sec-tag::after{content:'';flex:1;height:1px;background:var(--line);max-width:60px;}
+  .sec-title{
+    font-size:clamp(1.7rem,4vw,2.4rem);font-weight:700;margin-bottom:44px;
+    letter-spacing:-0.01em;
+  }
+
+  /* ABOUT */
+  .about-grid{display:grid;grid-template-columns:1fr;gap:40px;}
+  @media(min-width:760px){.about-grid{grid-template-columns:1.3fr 1fr;}}
+  .about-text p{color:var(--text-dim);margin-bottom:16px;font-size:1rem;}
+  .about-text strong{color:var(--text);font-weight:600;}
+  .about-side{display:flex;flex-direction:column;gap:22px;}
+  .facts{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:26px;font-family:var(--mono);font-size:0.85rem;
+    align-self:start;
+  }
+  .facts .row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);gap:16px;}
+  .facts .row:last-child{border-bottom:none;}
+  .facts .k{color:var(--text-faint);}
+  .facts .v{color:var(--trace);text-align:right;}
+
+  /* TIMELINE (education) */
+  .timeline{position:relative;padding-left:28px;}
+  .timeline::before{content:'';position:absolute;left:4px;top:6px;bottom:6px;width:2px;background:var(--line);}
+  .t-item{position:relative;padding-bottom:32px;}
+  .t-item:last-child{padding-bottom:0;}
+  .t-item::before{
+    content:'';position:absolute;left:-28px;top:4px;width:10px;height:10px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--trace);box-shadow:0 0 10px rgba(0,229,199,0.5);
+  }
+  .t-year{font-family:var(--mono);color:var(--led);font-size:0.78rem;margin-bottom:4px;}
+  .t-title{font-weight:600;font-size:1.05rem;margin-bottom:4px;}
+  .t-desc{color:var(--text-dim);font-size:0.92rem;}
+
+  /* PROJECTS */
+  .project-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:32px;position:relative;overflow:hidden;
+  }
+  .project-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--trace),var(--led));
+  }
+  .proj-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+  .proj-name{font-size:1.3rem;font-weight:700;}
+  .proj-ver{font-family:var(--mono);font-size:0.75rem;color:var(--bg);background:var(--trace);padding:4px 10px;border-radius:20px;font-weight:700;}
+  .proj-desc{color:var(--text-dim);margin-bottom:20px;max-width:640px;}
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:22px;}
+  .feat{
+    font-family:var(--mono);font-size:0.78rem;color:var(--text-dim);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+    padding:9px 12px;display:flex;align-items:center;gap:8px;
+  }
+  .feat::before{content:'▸';color:var(--led);}
+  .proj-links{display:flex;gap:14px;font-family:var(--mono);font-size:0.82rem;}
+  .proj-links a{color:var(--trace);border-bottom:1px solid transparent;}
+  .proj-links a:hover{border-color:var(--trace);}
+
+  /* SKILLS */
+  .skills-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+  @media(min-width:640px){.skills-grid{grid-template-columns:1fr 1fr;}}
+  .skill{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    padding:16px 18px;
+  }
+  .skill-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.85rem;margin-bottom:10px;}
+  .skill-top .name{color:var(--text);}
+  .skill-top .lvl{color:var(--text-faint);}
+  .led-bar{display:flex;gap:5px;}
+  .led-bar i{
+    flex:1;height:8px;border-radius:2px;background:var(--surface-2);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .led-bar i.on{background:var(--trace);box-shadow:0 0 8px rgba(0,229,199,0.6);}
+  .led-bar i.on.led-c{background:var(--led);box-shadow:0 0 8px rgba(255,138,61,0.6);}
+
+  /* INTERESTS */
+  .tags{display:flex;flex-wrap:wrap;gap:10px;}
+  .tag{
+    font-family:var(--mono);font-size:0.82rem;color:var(--text-dim);
+    border:1px solid var(--line);padding:9px 16px;border-radius:20px;
+    transition:.2s;
+  }
+  .tag:hover{border-color:var(--trace);color:var(--trace);}
+
+  /* CONTACT */
+  .contact-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+  @media(min-width:640px){.contact-grid{grid-template-columns:repeat(2,1fr);}}
+  .contact-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:22px;display:flex;align-items:center;gap:16px;transition:.2s;
+  }
+  .contact-card:hover{border-color:var(--trace);transform:translateY(-2px);}
+  .c-icon{
+    width:42px;height:42px;border-radius:8px;background:var(--surface-2);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    color:var(--trace);font-family:var(--mono);font-weight:700;
+  }
+  .c-label{font-family:var(--mono);font-size:0.72rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+  .c-value{font-size:0.95rem;color:var(--text);word-break:break-word;}
+
+  /* CONTACT FORM */
+  .contact-form{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:30px;margin-top:20px;
+  }
+  .form-note{font-family:var(--mono);font-size:0.78rem;color:var(--text-faint);margin-bottom:22px;}
+  .field{margin-bottom:18px;}
+  .field label{
+    display:block;font-family:var(--mono);font-size:0.78rem;color:var(--text-dim);
+    margin-bottom:8px;letter-spacing:0.5px;
+  }
+  .field input,.field textarea{
+    width:100%;background:var(--bg-alt);border:1px solid var(--line);border-radius:6px;
+    padding:12px 14px;color:var(--text);font-family:var(--sans);font-size:0.95rem;
+    transition:border-color .2s;
+  }
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--trace);}
+  .field textarea{resize:vertical;min-height:110px;}
+  .form-status{
+    font-family:var(--mono);font-size:0.8rem;color:var(--trace);
+    margin-top:14px;min-height:1em;
+  }
+
+  footer{
+    border-top:1px solid var(--line);padding:34px 0;margin-top:40px;
+    font-family:var(--mono);font-size:0.8rem;color:var(--text-faint);
+    display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;
+  }
+  footer .prompt{color:var(--trace-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="spine"></div>
+
+<nav>
+  <div class="nav-inner">
+    <div class="logo">AL<span>_</span>RAYED</div>
+    <div class="nav-links">
+      <a href="#about" data-i="1">about</a>
+      <a href="#projects" data-i="2">projects</a>
+      <a href="#skills" data-i="3">skills</a>
+      <a href="#contact" data-i="4">contact</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero" id="top">
+    <div class="term">~/al-rayed <span class="cursor" id="cur"></span></div>
+    <h1 class="name">AL <span class="last">RAYED</span></h1>
+    <p class="tagline">Science-group student with a love for <span class="hl">Physics</span> — building an embedded-systems brand from the ground up with Math, Python, and ESP32 firmware, learned one project at a time.</p>
+    <div class="hero-meta">
+      <span><i class="dot"></i> Pabna, Bangladesh</span>
+      <span><i class="dot"></i> Shahid Bulbul College</span>
+      <span><i class="dot"></i> Ex-Pabna Zilla School</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#projects">View Projects</a>
+      <a class="btn btn-ghost" href="#contact">Get In Touch</a>
+      <a class="btn btn-ghost" href="https://github.com/ALRayed446" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </header>
+
+  <section class="sec" id="about">
+    <div class="sec-tag">01 / About</div>
+    <h2 class="sec-title">Who I Am</h2>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>I'm <strong>AL Rayed</strong>, a self-directed learner from <strong>Pabna, Bangladesh</strong>, currently studying in the <strong>Science group</strong> at <strong>Shahid Bulbul College</strong>. My alma mater — meaning the school I graduated from — is the well-known <strong>Pabna Zilla School</strong>.</p>
+        <p><strong>Physics</strong> is what I love most. I enjoy Math just as much, and I bring that same analytical mindset into <strong>Python</strong> and <strong>ESP32/embedded systems</strong>, where I design, build, and iterate on projects from scratch — writing well-commented firmware and pairing it with custom-built web dashboards.</p>
+        <p>Outside of physics and code, I'm equally drawn to <strong>ideas</strong> — philosophy, existential questions, and what it means to live a meaningful life — and I'm actively sharpening my <strong>English</strong> through structured vocabulary study. I like building things, whether that's a product, a skill, or a way of thinking.</p>
+      </div>
+      <div class="about-side">
+        <div class="facts">
+          <div class="row"><span class="k">name</span><span class="v">AL Rayed</span></div>
+          <div class="row"><span class="k">group</span><span class="v">Science</span></div>
+          <div class="row"><span class="k">location</span><span class="v">Pabna, Bangladesh</span></div>
+          <div class="row"><span class="k">studying_at</span><span class="v">Shahid Bulbul College</span></div>
+          <div class="row"><span class="k">alma_mater</span><span class="v">Pabna Zilla School</span></div>
+          <div class="row"><span class="k">favorite</span><span class="v">Physics</span></div>
+          <div class="row"><span class="k">status</span><span class="v">learning &amp; building</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="education">
+    <div class="sec-tag">02 / Education</div>
+    <h2 class="sec-title">Where I've Studied</h2>
+    <div class="timeline">
+      <div class="t-item">
+        <div class="t-year">Current</div>
+        <div class="t-title">Shahid Bulbul College</div>
+        <div class="t-desc">Studying in the Science group, with physics and math as my strongest subjects — while building electronics and web projects on the side.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">Previously</div>
+        <div class="t-title">Pabna Zilla School</div>
+        <div class="t-desc">One of Pabna's most established schools — where my foundation was built.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="projects">
+    <div class="sec-tag">03 / Featured Build</div>
+    <h2 class="sec-title">Projects</h2>
+    <div class="project-card">
+      <div class="proj-head">
+        <div class="proj-name">Rayed-ESP32 — LED Controller</div>
+        <div class="proj-ver">v6.0</div>
+      </div>
+      <p class="proj-desc">A fully custom ESP32-based LED controller with a self-built web dashboard — driven entirely by hand-written C/C++ firmware and iterated across six major versions, from basic PWM control to a secured, animated control panel.</p>
+      <div class="feat-grid">
+        <div class="feat">PWM brightness via LEDC</div>
+        <div class="feat">7+ animation modes</div>
+        <div class="feat">Non-blocking millis() timing</div>
+        <div class="feat">Light / dark dashboard theme</div>
+        <div class="feat">Circular countdown ring UI</div>
+        <div class="feat">Activity logging</div>
+        <div class="feat">Keyboard shortcuts</div>
+        <div class="feat">XSS-hardened front end</div>
+      </div>
+      <div class="proj-links">
+        <a href="https://github.com/ALRayed446" target="_blank" rel="noopener">View on GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="skills">
+    <div class="sec-tag">04 / Toolkit</div>
+    <h2 class="sec-title">Skills</h2>
+    <div class="skills-grid">
+      <div class="skill">
+        <div class="skill-top"><span class="name">Physics</span><span class="lvl">favorite · core strength</span></div>
+        <div class="led-bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">Mathematics</span><span class="lvl">core strength</span></div>
+        <div class="led-bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">Python</span><span class="lvl">strong</span></div>
+        <div class="led-bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">Web Dev (HTML/CSS/JS)</span><span class="lvl">growing</span></div>
+        <div class="led-bar"><i class="on led-c"></i><i class="on led-c"></i><i class="on led-c"></i><i></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">ESP32 / Arduino</span><span class="lvl">developing</span></div>
+        <div class="led-bar"><i class="on led-c"></i><i class="on led-c"></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">C / C++</span><span class="lvl">developing</span></div>
+        <div class="led-bar"><i class="on led-c"></i><i class="on led-c"></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">Hardware Debugging</span><span class="lvl">developing</span></div>
+        <div class="led-bar"><i class="on led-c"></i><i class="on led-c"></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="skill">
+        <div class="skill-top"><span class="name">English (2nd language)</span><span class="lvl">developing</span></div>
+        <div class="led-bar"><i class="on led-c"></i><i class="on led-c"></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="interests">
+    <div class="sec-tag">05 / Beyond Code</div>
+    <h2 class="sec-title">Interests</h2>
+    <div class="tags">
+      <span class="tag">Philosophy</span>
+      <span class="tag">Existentialism</span>
+      <span class="tag">Meaning &amp; Purpose</span>
+      <span class="tag">Language Learning</span>
+      <span class="tag">Electronics</span>
+      <span class="tag">Self-Directed Learning</span>
+      <span class="tag">Reading</span>
+    </div>
+  </section>
+
+  <section class="sec" id="contact">
+    <div class="sec-tag">06 / Reach Me</div>
+    <h2 class="sec-title">Contact</h2>
+    <div class="contact-grid">
+      <a class="contact-card" href="mailto:rayed.pabna@gmail.com">
+        <div class="c-icon">@</div>
+        <div><div class="c-label">Email</div><div class="c-value">rayed.pabna@gmail.com</div></div>
+      </a>
+      <a class="contact-card" href="https://wa.me/8801840780540" target="_blank" rel="noopener">
+        <div class="c-icon">W</div>
+        <div><div class="c-label">WhatsApp</div><div class="c-value">+880 1840-780540</div></div>
+      </a>
+      <a class="contact-card" href="https://github.com/ALRayed446" target="_blank" rel="noopener">
+        <div class="c-icon">GH</div>
+        <div><div class="c-label">GitHub</div><div class="c-value">ALRayed446</div></div>
+      </a>
+      <a class="contact-card" href="https://www.linkedin.com/in/al-rayed-ab8846328/" target="_blank" rel="noopener">
+        <div class="c-icon">in</div>
+        <div><div class="c-label">LinkedIn</div><div class="c-value">al-rayed</div></div>
+      </a>
+    </div>
+
+    <div class="contact-form">
+      <div class="form-note">// this opens your email app with the message pre-filled — just hit send</div>
+      <form id="msgForm">
+        <div class="field">
+          <label for="f-name">Your name</label>
+          <input id="f-name" type="text" required placeholder="e.g. Farhan Ahmed">
+        </div>
+        <div class="field">
+          <label for="f-email">Your email</label>
+          <input id="f-email" type="email" required placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="f-msg">Message</label>
+          <textarea id="f-msg" required placeholder="What would you like to say?"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Send Message ↗</button>
+        <div class="form-status" id="formStatus"></div>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <div class="prompt">$ echo "thanks for stopping by"</div>
+    <div>© <span id="yr"></span> AL Rayed — built line by line, from Pabna.</div>
+  </footer>
+
+</div>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  const msgForm = document.getElementById('msgForm');
+  const formStatus = document.getElementById('formStatus');
+  msgForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const name = document.getElementById('f-name').value.trim();
+    const email = document.getElementById('f-email').value.trim();
+    const message = document.getElementById('f-msg').value.trim();
+
+    if(!name || !email || !message){
+      formStatus.textContent = '// please fill in every field';
+      formStatus.style.color = 'var(--led)';
+      return;
+    }
+
+    const subject = encodeURIComponent('Portfolio message from ' + name);
+    const body = encodeURIComponent(message + '\n\n— ' + name + ' (' + email + ')');
+    window.location.href = 'mailto:rayed.pabna@gmail.com?subject=' + subject + '&body=' + body;
+
+    formStatus.textContent = '// opening your email app…';
+    formStatus.style.color = 'var(--trace)';
+  });
+</script>
+
+</body>
+</html>
